@@ -1,0 +1,49 @@
+{
+  "name": "Производительские",
+  "short_name": "Производительские",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3498db",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/screenshot-home.png",
+      "sizes": "1080x1920",
+      "type": "image/png"
+    },
+    {
+      "src": "screenshots/screenshot-records.png",
+      "sizes": "1080x1920",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Новая запись",
+      "short_name": "Новая запись",
+      "description": "Создать новую запись наряда или распоряжения",
+      "url": "?tab=main",
+      "icons": [{ "src": "icons/add-96x96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Все записи",
+      "short_name": "Все записи",
+      "description": "Просмотреть все сохраненные записи",
+      "url": "?tab=records",
+      "icons": [{ "src": "icons/list-96x96.png", "sizes": "96x96" }]
+    }
+  ]
+}

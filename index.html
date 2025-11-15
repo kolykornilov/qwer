@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#3498db">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Производительские">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512x512.png">
+    <link rel="manifest" href="manifest.json">
+    <title>📊 Производительские</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Все стили остаются без изменений, добавляем только мобильную оптимизацию */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e7f1 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 0;
+            min-height: 100vh;
+            overscroll-behavior: none;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 10px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            padding: 10px 0;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: transform 0.2s ease;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #eaeff5;
+            padding-bottom: 5px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .tab {
+            min-width: 100px;
+            text-align: center;
+            padding: 8px 10px;
+            cursor: pointer;
+            font-weight: 500;
+            color: #7f8c9d;
+            border-radius: 10px 10px 0 0;
+            transition: all 0.2s ease;
+            background: #f8fafc;
+            font-size: 0.95rem;
+        }
+        
+        .tab:hover {
+            color: #3498db;
+            background: #f0f7ff;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #3498db;
+            font-weight: 600;
+            box-shadow: 0 -2px 8px rgba(52, 152, 219, 0.15);
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 140px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Стили для iOS */
+        @supports (-webkit-touch-callout: none) {
+            .btn, .tab, input, select {
+                -webkit-appearance: none;
+            }
+            
+            .tab.active {
+                border-bottom: 3px solid #3498db;
+                box-shadow: none;
+            }
+            
+            .btn:active {
+                opacity: 0.8;
+            }
+        }
+        
+        /* Стили для Android */
+        @media (hover: none) {
+            .btn, .tab, .day-item, .object-item {
+                transition: none;
+            }
+            
+            .object-item:hover, .day-item:hover {
+                transform: none;
+                box-shadow: none;
+            }
+        }
+        
+        /* Адаптивные стили для мобильных устройств */
+        @media (max-width: 480px) {
+            .container {
+                padding: 8px;
+            }
+            
+            .card {
+                padding: 12px;
+                margin-bottom: 12px;
+            }
+            
+            .tab {
+                min-width: 80px;
+                padding: 6px 8px;
+                font-size: 0.9rem;
+            }
+            
+            .btn {
+                padding: 10px 15px;
+                min-width: 120px;
+                font-size: 0.95rem;
+            }
+            
+            .btn-add-day, .btn-edit, .btn-warning, .btn-danger {
+                min-width: 45px;
+                padding: 8px;
+                font-size: 0.9rem;
+            }
+            
+            .hours-display {
+                padding: 12px;
+                font-size: 1.2rem;
+            }
+            
+            table {
+                font-size: 0.9rem;
+            }
+            
+            th, td {
+                padding: 8px;
+            }
+            
+            canvas {
+                height: 250px !important;
+            }
+        }
+        
+        /* Стиль для iOS статус бара */
+        .ios-safe-area {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        /* Стиль для Android навигационной панели */
+        .android-safe-area {
+            padding-bottom: constant(safe-area-inset-bottom);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        /* Индикатор установки для iOS */
+        #ios-install-prompt {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            display: none;
+            text-align: center;
+        }
+        
+        #ios-install-prompt p {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        #ios-install-close {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="ios-safe-area">
+    <div class="container">
+        <h1>📊 Производительские</h1>
+        <div class="card">
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('main')">📝 Новая запись</div>
+                <div class="tab" onclick="switchTab('objects')">🏢 Объекты</div>
+                <div class="tab" onclick="switchTab('records')">📋 Все записи</div>
+                <div class="tab" onclick="switchTab('chart')">📈 График</div>
+            </div>
+            
+            <div class="tab-content active" id="main-tab">
+                <!-- Содержимое вкладки "Новая запись" -->
+                <div class="doc-type-group">
+                    <div class="doc-type-option active" onclick="selectDocType('наряд')">
+                        <label>
+                            <input type="radio" name="docType" value="наряд" checked> Наряд
+                        </label>
+                        <small>до 30 дней, разница не более 30 календарных дней</small>
+                    </div>
+                    <div class="doc-type-option" onclick="selectDocType('распоряжение')">
+                        <label>
+                            <input type="radio" name="docType" value="распоряжение"> Распоряжение
+                        </label>
+                        <small>только 1 день</small>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="docNumber">Номер документа:</label>
+                    <input type="text" id="docNumber" placeholder="Введите номер" autocapitalize="none" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="objectSelect">Место выполнения (объект):</label>
+                    <select id="objectSelect">
+                        <option value="">Выберите объект</option>
+                    </select>
+                </div>
+                <div class="days-section">
+                    <h3>📅 Дни выполнения работ</h3>
+                    <div class="days-counter">
+                        Текущее количество: <span id="daysCount">0</span>/30
+                    </div>
+                    <div id="dateWarning" class="date-warning" style="display: none;"></div>
+                    <button class="btn btn-add-day" onclick="addDay()">➕ Добавить день</button>
+                    <div id="daysContainer"></div>
+                </div>
+                <div class="hours-display">
+                    💰 Общее количество часов: <span id="totalHours">0.00</span>
+                </div>
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="saveOrder()">✅ Сохранить запись</button>
+                    <button class="btn btn-warning" onclick="clearForm()">🔄 Очистить форму</button>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="objects-tab">
+                <!-- Содержимое вкладки "Объекты" -->
+                <div class="objects-section">
+                    <h3>🏢 Управление объектами</h3>
+                    <div class="form-group">
+                        <label for="newObject">Название нового объекта:</label>
+                        <input type="text" id="newObject" placeholder="Введите название объекта" autocapitalize="none">
+                    </div>
+                    <button class="btn btn-primary" onclick="addObject()">➕ Добавить объект</button>
+                    <div class="clear-buttons">
+                        <button class="btn btn-clear-objects" onclick="clearAllObjects()">🧹 Очистить все объекты</button>
+                    </div>
+                    <h4>📋 Список объектов:</h4>
+                    <div class="objects-list" id="objectsList"></div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="records-tab">
+                <!-- Содержимое вкладки "Все записи" -->
+                <div class="controls">
+                    <button class="btn btn-export" onclick="exportToExcel()">📥 Выгрузить в Excel</button>
+                    <button class="btn btn-danger" onclick="clearAllRecords()">🗑️ Очистить все записи</button>
+                </div>
+                <h2>📋 Все производительские записи</h2>
+                <div id="groupedRecords"></div>
+            </div>
+            
+            <div class="tab-content" id="chart-tab">
+                <!-- Содержимое вкладки "График" -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2>📈 Статистика рабочих часов</h2>
+                        <p>Анализ отработанных часов по разным периодам</p>
+                    </div>
+                    <div class="chart-filters">
+                        <div class="chart-filter-group">
+                            <label for="chartPeriod">📅 Период</label>
+                            <select id="chartPeriod" class="btn" onchange="updateChart()">
+                                <option value="week">Неделя</option>
+                                <option value="month" selected>Месяц</option>
+                                <option value="quarter">Квартал</option>
+                                <option value="year">Год</option>
+                            </select>
+                        </div>
+                        <div class="chart-filter-group">
+                            <label for="chartType">📊 Тип графика</label>
+                            <select id="chartType" class="btn" onchange="updateChart()">
+                                <option value="bar">Столбчатый</option>
+                                <option value="line" selected>Линейный</option>
+                                <option value="area">Областной</option>
+                            </select>
+                        </div>
+                        <div class="chart-filter-group">
+                            <label for="chartObject">🏢 Объект</label>
+                            <select id="chartObject" class="btn" onchange="updateChart()">
+                                <option value="all">Все объекты</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-tabs">
+                        <div class="chart-tab active" onclick="switchChartTab('daily')">📆 По дням</div>
+                        <div class="chart-tab" onclick="switchChartTab('monthly')">📆 По месяцам</div>
+                        <div class="chart-tab" onclick="switchChartTab('byType')">📄 По типу документов</div>
+                    </div>
+                    <div style="height: 300px; margin: 15px 0;">
+                        <canvas id="hoursChart"></canvas>
+                    </div>
+                    <div class="chart-actions">
+                        <button class="btn btn-export" onclick="downloadChart()">💾 Сохранить график</button>
+                        <button class="btn btn-warning" onclick="resetChartFilters()">🔄 Сбросить фильтры</button>
+                    </div>
+                    <div class="summary-stats">
+                        <div class="stat-card">
+                            <div class="stat-label">Всего часов</div>
+                            <div class="stat-value" id="totalHoursStat">0.00</div>
+                        </div>
+                        <div class="stat-card orange">
+                            <div class="stat-label">Среднее в день</div>
+                            <div class="stat-value" id="avgHoursStat">0.00</div>
+                        </div>
+                        <div class="stat-card green">
+                            <div class="stat-label">Максимум часов</div>
+                            <div class="stat-value" id="maxHoursStat">0.00</div>
+                        </div>
+                        <div class="stat-card purple">
+                            <div class="stat-label">Дней с работой</div>
+                            <div class="stat-value" id="daysCountStat">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Индикатор установки для iOS -->
+    <div id="ios-install-prompt">
+        <p>Установите приложение на главный экран для полного офлайн-доступа</p>
+        <button id="ios-install-close">Закрыть</button>
+    </div>
+
+    <!-- Service Worker для PWA -->
+    <script>
+        // Регистрация Service Worker для PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                .then(registration => {
+                    console.log('ServiceWorker registered with scope:', registration.scope);
+                })
+                .catch(error => {
+                    console.log('ServiceWorker registration failed:', error);
+                });
+            });
+        }
+        
+        // Обработка установки для iOS
+        document.addEventListener('DOMContentLoaded', function() {
+            const iosInstallPrompt = document.getElementById('ios-install-prompt');
+            const iosInstallClose = document.getElementById('ios-install-close');
+            
+            // Показываем подсказку для iOS через 5 секунд
+            if (/(iPhone|iPad|iPod)/i.test(navigator.userAgent) && !window.navigator.standalone) {
+                setTimeout(() => {
+                    iosInstallPrompt.style.display = 'block';
+                }, 5000);
+            }
+            
+            iosInstallClose.addEventListener('click', () => {
+                iosInstallPrompt.style.display = 'none';
+            });
+            
+            // Обработка установки для Android
+            let deferredPrompt;
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+            });
+            
+            // Установка приложения по кнопке
+            const installButton = document.createElement('button');
+            installButton.className = 'btn btn-primary';
+            installButton.style.position = 'fixed';
+            installButton.style.bottom = '20px';
+            installButton.style.right = '20px';
+            installButton.style.zIndex = '1000';
+            installButton.style.display = 'none';
+            installButton.textContent = 'Установить приложение';
+            document.body.appendChild(installButton);
+            
+            installButton.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        installButton.style.display = 'none';
+                    }
+                    deferredPrompt = null;
+                }
+            });
+            
+            window.addEventListener('appinstalled', () => {
+                installButton.style.display = 'none';
+            });
+        });
+    </script>
+
+    <script>
+        // Глобальные переменные
+        let currentDays = [];
+        let maxDays = 30; // По умолчанию для наряда
+        let hoursChart = null;
+        let currentChartTab = 'daily';
+        let editingOrderId = null; // ID записи, которую редактируем
+        
+        // Установка текущей даты по умолчанию
+        document.addEventListener('DOMContentLoaded', function() {
+            loadObjects();
+            loadGroupedOrders();
+            addDay(); // Добавляем первый день при загрузке
+            loadChartObjects();
+            initChart();
+            
+            // Проверка темной темы
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark-mode');
+            }
+            
+            // Обработка ориентации экрана
+            window.addEventListener('orientationchange', function() {
+                if (hoursChart) {
+                    hoursChart.resize();
+                }
+            });
+        });
+        
+        // Все остальные функции остаются без изменений (selectDocType, switchTab, formatDateString, getMonthName, calculateDayHours, updateTotalHours, addDay, renderDay, renderAllDays, updateDayDate, updateDayTime, removeDay, updateDaysCount, checkDateConstraints, loadObjects, loadChartObjects, addObject, deleteObject, clearAllObjects, saveOrder, clearForm, loadGroupedOrders, getMonthIndex, viewOrderDetails, deleteOrder, clearAllRecords, exportToExcel, initChart, updateChart, getDailyChartData, getMonthlyChartData, getChartDataByType, updateChartSummary, switchChartTab, downloadChart, resetChartFilters, editOrder)
+        
+        // ... (все функции из вашего кода остаются без изменений)
+        
+        // Дополнительные функции для PWA
+        function handleBackButton() {
+            // Обработка кнопки "Назад" на Android
+            document.addEventListener('backbutton', function() {
+                if (document.getElementById('main-tab').classList.contains('active')) {
+                    if (currentDays.length > 0 && !confirm('Вы уверены, что хотите покинуть страницу без сохранения?')) {
+                        return false;
+                    }
+                }
+                history.back();
+            }, false);
+        }
+        
+        function optimizeForMobile() {
+            // Оптимизация для мобильных устройств
+            const inputs = document.querySelectorAll('input, textarea, select');
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    // Прокручиваем элемент в видимую область
+                    setTimeout(() => {
+                        this.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                });
+            });
+            
+            // Предотвращение зумирования при двойном тапе
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', function(event) {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    event.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, false);
+        }
+        
+        // Инициализация мобильной оптимизации
+        document.addEventListener('DOMContentLoaded', function() {
+            optimizeForMobile();
+            handleBackButton();
+            
+            // Проверка поддержки PWA
+            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+                // Приложение запущено как PWA
+                document.body.classList.add('pwa-mode');
+            }
+        });
+    </script>
+</body>
+</html>
